@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#f6f8fc">
+	<meta name="description" content="Simulate model capability negotiation with a synthetic CLI request, GUI catalog and execution receipt. Inspect the trace and explicitly approve any fallback.">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+	<title>Capability negotiation lab · RouteLab</title>
+	<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+	<link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="stylesheet" href="style.css">
+	<script type="module" src="ui.mjs"></script>
+</head>
+<body>
+	<header class="topbar">
+		<div class="wrap bar-inner">
+			<div class="brand"><img src="assets/mark.svg" alt="" width="32" height="32">RouteLab</div>
+			<div class="utilities">
+				<span class="synthetic"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#flask"></use></svg>Synthetic data</span>
+				<button id="guide"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#book"></use></svg>How it works</button>
+				<a class="source" href="https://github.com/andrewyu0/12-capability-negotiation" target="_blank" rel="noopener" aria-label="View source on GitHub"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#github"></use></svg><span>Source</span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#external"></use></svg></a>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<div class="intro">
+			<div>
+				<h1>Capability negotiation lab</h1>
+				<p>Choose a scenario or edit the inputs. Compare the CLI request, GUI catalog and simulated execution receipt.</p>
+			</div>
+			<img src="assets/network.svg" alt="" width="520" height="196">
+		</div>
+
+		<noscript>This interactive lab requires JavaScript. All calculations run locally.</noscript>
+		<div class="toolbar">
+			<div class="scenarios" role="group" aria-label="Scenarios">
+				<button data-scenario="mismatch" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#split"></use></svg>Catalog mismatch</button>
+				<button data-scenario="stale" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#clock"></use></svg>Stale catalog</button>
+				<button data-scenario="tier" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#bolt"></use></svg>Unsupported tier</button>
+				<button data-scenario="missing" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#missing"></use></svg>Model not found</button>
+				<button data-scenario="match" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#exact"></use></svg>Exact match</button>
+			</div>
+			<button id="reset" title="Reset the lab"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#reset"></use></svg>Reset</button>
+		</div>
+
+		<div class="workspace">
+			<section class="panel inputs" aria-labelledby="input-title">
+				<div class="panel-heading">
+					<h2 id="input-title"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#sliders"></use></svg>Simulation inputs</h2>
+					<a class="jump" href="#resolution">View trace ↓</a>
+				</div>
+				<div class="fields">
+					<div class="field">
+						<div class="label-row">
+							<label for="model">Requested model</label>
+						</div>
+						<div class="select">
+							<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#cube"></use></svg>
+							<select id="model"></select>
+							<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#down"></use></svg>
+						</div>
+					</div>
+					<div class="pair">
+						<div class="field">
+							<div class="label-row">
+								<label for="effort">Reasoning effort</label>
+							</div>
+							<div class="select">
+								<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#bars"></use></svg>
+								<select id="effort"></select>
+								<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#down"></use></svg>
+							</div>
+						</div>
+						<div class="field">
+							<div class="label-row">
+								<label for="tier">Service tier</label>
+							</div>
+							<div class="select">
+								<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#bolt"></use></svg>
+								<select id="tier"></select>
+								<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#down"></use></svg>
+							</div>
+						</div>
+					</div>
+					<div class="catalog">
+						<div class="field">
+							<div class="label-row">
+								<label for="catalog">Advertised catalog</label>
+								<button id="refresh" aria-label="Refresh catalog"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#refresh"></use></svg>Refresh</button>
+							</div>
+							<div class="select">
+								<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#database"></use></svg>
+								<select id="catalog"></select>
+								<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#down"></use></svg>
+							</div>
+						</div>
+						<ul id="listed" aria-label="Advertised models"></ul>
+					</div>
+					<div class="field">
+						<div class="label-row">
+							<label for="receipt">Execution receipt</label>
+						</div>
+						<div class="select">
+							<span class="receipt-dot"></span>
+							<select id="receipt"></select>
+							<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#down"></use></svg>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section class="panel result" id="resolution" aria-labelledby="trace-title" tabindex="-1">
+				<div class="panel-heading">
+					<h2 id="trace-title"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#activity"></use></svg>Resolution trace</h2>
+					<span id="status" class="status"></span>
+				</div>
+				<ol id="trace"></ol>
+				<div class="terminal">
+					<div class="console-head">
+						<h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#terminal"></use></svg>Effective configuration</h3>
+						<button id="inspect"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#braces"></use></svg>View JSON</button>
+					</div>
+					<div id="effective"></div>
+				</div>
+				<span class="sr-only" role="status" id="announcement"></span>
+			</section>
+		</div>
+		<footer>
+			<span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#shield"></use></svg>All data is synthetic. No provider calls.</span>
+			<span>Configured ≠ advertised ≠ executable</span>
+		</footer>
+	</main>
+
+	<dialog id="help" aria-labelledby="help-title">
+		<div class="dialog-head">
+			<h2 id="help-title">How it works</h2>
+			<button data-close aria-label="Close guide"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#x"></use></svg></button>
+		</div>
+		<div class="guide-body">
+			<p>Pick a scenario to load a complete example. Each edit updates the trace immediately. Reset returns to Catalog mismatch.</p>
+			<h3>1. Configure a request</h3>
+			<p>The CLI asks for a model, reasoning effort and service tier. All models and responses here are fictional.</p>
+			<h3>2. Compare the GUI catalog</h3>
+			<p>The GUI may show an old list. Try Stale catalog and select Refresh to load the latest snapshot. A missing entry alone cannot prove that execution will fail.</p>
+			<p>Only <code>atlas-lite</code> lacks priority. The lab records and omits that optional field without guessing a replacement. Reasoning effort stays as requested.</p>
+			<h3>3. Check the execution receipt</h3>
+			<p>You choose the simulated runtime response. A 200 confirms the prepared request. A 404 blocks it even when the GUI lists the model.</p>
+			<h3>4. Decide on a fallback</h3>
+			<p>Review the proposed model and settings. Only Approve fallback creates a second attempt, which has its own simulated 200 receipt. Changing an input clears approval.</p>
+			<p>Open View JSON to inspect the snapshots, payloads, omissions, receipts and effective settings for this run.</p>
+		</div>
+	</dialog>
+
+	<dialog id="audit" aria-labelledby="audit-title">
+		<div class="dialog-head">
+			<h2 id="audit-title">Negotiation JSON</h2>
+			<button id="copy"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#copy"></use></svg><span>Copy JSON</span></button>
+			<button data-close aria-label="Close JSON"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#x"></use></svg></button>
+		</div>
+		<pre id="json" tabindex="0"></pre>
+	</dialog>
+</body>
+</html>
